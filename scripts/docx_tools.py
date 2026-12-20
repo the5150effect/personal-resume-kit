@@ -8,6 +8,10 @@ Commands:
   fix-meta FILE "Name"      set author fields to Name, Application to
                             Microsoft Office Word, clear Company (in place)
   check FILE                zip integrity + every XML part parses
+  ats FILE                  plain-language check for layouts that trip up
+                            applicant tracking systems (tables, text boxes,
+                            images, columns, contact info in headers, fonts,
+                            standard section headings)
 """
 import difflib
 import os
@@ -149,6 +153,78 @@ def cmd_check(path):
     return 0 if ok else 1
 
 
+STANDARD_SECTIONS = {
+    "summary": ("summary", "profile", "objective", "about"),
+    "experience": ("experience", "employment", "work history", "career history"),
+    "skills": ("skills", "technologies", "competencies", "technical"),
+    "education": ("education", "training", "certification", "certifications"),
+}
+CONTACT_RE = re.compile(r"@|\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}|linkedin\.com", re.I)
+
+
+def _xml_text(xml):
+    return " ".join(re.findall(r"<w:t(?:\s[^>]*)?>([^<]*)</w:t>", xml))
+
+
+def cmd_ats(path):
+    """Plain-language check for the layout features that trip up applicant tracking systems."""
+    with zipfile.ZipFile(path) as z:
+        names = z.namelist()
+        doc = z.read("word/document.xml").decode("utf-8")
+        styles = z.read("word/styles.xml").decode("utf-8") if "word/styles.xml" in names else ""
+        hf = {n: z.read(n).decode("utf-8") for n in names
+              if re.match(r"word/(header|footer)\d*\.xml$", n)}
+
+    results = []  # (ok, label, plain-language explanation)
+
+    def add(ok, label, why):
+        results.append((ok, label, why))
+
+    n = len(re.findall(r"<w:tbl>", doc))
+    add(n == 0, f"Tables: {n}",
+        "Screening software often reads table cells out of order or skips them. Keep core content out of tables.")
+
+    n = len(re.findall(r"<w:txbxContent", doc))
+    add(n == 0, f"Text boxes: {n}",
+        "Text inside a text box is often invisible to screening software.")
+
+    n = len(re.findall(r"<w:drawing>|<v:imagedata|<pic:pic", doc))
+    add(n == 0, f"Images or graphics: {n}",
+        "Software can't read words inside a picture, logo or skills chart.")
+
+    cols = [int(x) for x in re.findall(r'<w:cols\b[^>]*w:num="(\d+)"', doc)]
+    multi = max(cols) if cols else 1
+    add(multi <= 1, f"Columns: {multi}",
+        "Two-column layouts can get read straight across, mixing your sentences together.")
+
+    hidden = [n for n, x in hf.items() if CONTACT_RE.search(_xml_text(x))]
+    add(not hidden, "Contact info in the page header/footer: " + (", ".join(hidden) if hidden else "none"),
+        "Many systems skip headers and footers, so your name, phone or email can vanish. Put them in the body.")
+
+    fonts = set(re.findall(r'w:ascii="([^"]+)"', doc + styles))
+    fonts.discard("")
+    add(len(fonts) <= 3, f"Fonts used: {len(fonts)} ({', '.join(sorted(fonts)) or 'default'})",
+        "One or two plain fonts read most reliably.")
+
+    paras = [p.lower() for p in paragraphs(path)]
+    short = [p for p in paras if len(p) <= 40]
+    missing = [k for k, words in STANDARD_SECTIONS.items()
+               if not any(w in p for p in short for w in words)]
+    add(not missing, "Standard section headings: " + ("all found" if not missing else "missing " + ", ".join(missing)),
+        "Software looks for familiar headings (Summary, Experience, Skills, Education) to know where things are.")
+
+    add(path.lower().endswith(".docx"), "File type: " + os.path.splitext(path)[1],
+        ".docx is the format screening systems read most reliably.")
+
+    for ok, label, why in results:
+        print(f"{'PASS' if ok else 'FIX '}  {label}")
+        if not ok:
+            print(f"      Why it matters: {why}")
+    fails = sum(1 for ok, _, _ in results if not ok)
+    print(f"\n{len(results) - fails} of {len(results)} checks passed.")
+    return 0 if fails == 0 else 1
+
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__)
@@ -164,6 +240,8 @@ def main(argv):
         cmd_fix_meta(*args)
     elif cmd == "check":
         return cmd_check(args[0])
+    elif cmd == "ats":
+        return cmd_ats(args[0])
     else:
         print(__doc__)
         return 2

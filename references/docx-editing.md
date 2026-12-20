@@ -31,6 +31,7 @@ python scripts/docx_tools.py diff OLD NEW         # changed, added and removed l
 python scripts/docx_tools.py meta FILE            # creator, lastModifiedBy, Application, Company
 python scripts/docx_tools.py fix-meta FILE "Full Name"   # set author fields, Application to Microsoft Office Word, clear Company
 python scripts/docx_tools.py check FILE           # zip integrity plus every XML part parses
+python scripts/docx_tools.py ats FILE             # ATS layout check, with plain-language reasons
 ```
 
 `fix-meta` rewrites the file in place. Run it on the tailored copy, never on the user's master unless they ask.

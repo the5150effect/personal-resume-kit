@@ -15,6 +15,18 @@ Most resume tools tell you to "quantify everything" and estimate when you don't 
 
 It also writes cover letters and recruiter replies under the same rules.
 
+## Getting past the screening software (ATS)
+
+**What it is:** most employers, and nearly every big one, don't read your resume first. Software does. An Applicant Tracking System (ATS) pulls your name, jobs, dates and skills out of the file, and the recruiter searches and ranks candidates from what it pulled out. If the software can't read your file cleanly, your experience can come through scrambled or missing, and you sink down the list even when you're qualified.
+
+**What the kit does about it:**
+
+- **Makes sure the software can read you.** Every resume gets an 8-point check for the things that most often trip these systems up: tables, text boxes, two-column layouts, images, contact info hidden in the page header, fancy fonts, non-standard section names and the wrong file type. You get plain-English results ("PASS" or "FIX", and why it matters), not jargon.
+- **Makes sure recruiters can find you.** Recruiters search the system using the posting's own words. If the job says "Microsoft Intune" and your resume says "MDM tools," a search can miss you. The kit puts the posting's exact terms on your resume for the skills you really have, spells out acronyms so either version matches, and shows you a list: have it, have it but it's missing from your resume, or a real gap.
+- **Doesn't play games.** No hidden white text, no keyword stuffing, no adding skills you don't have to "beat the bot." Recruiters spot those tricks, and a fake skill falls apart in the interview anyway.
+
+The honest limit: no tool can promise your resume "passes" every ATS, because every company sets its system up differently. What this kit does is clear the known trouble spots and make sure your real skills show up in the words recruiters search for.
+
 ## Install
 
 **Claude.ai:** download `personal-resume-kit.skill` from [Releases](../../releases), then go to Settings → Capabilities → Skills and upload it.
@@ -34,7 +46,7 @@ Your facts live in one Markdown file, `resume-profile.md`. Claude Code keeps it 
 | `SKILL.md` | The rules and the workflow |
 | `references/profile-template.md` | The profile layout |
 | `references/docx-editing.md` | How to edit a Word file without breaking its formatting |
-| `scripts/docx_tools.py` | Lists paragraphs, diffs two resumes, checks and fixes author fields, and validates the file. Python standard library only. |
+| `scripts/docx_tools.py` | Lists paragraphs, diffs two resumes, runs the ATS check, checks and fixes author fields, and validates the file. Python standard library only. |
 
 ## License
 

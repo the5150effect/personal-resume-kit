@@ -1,6 +1,6 @@
 ---
 name: personal-resume-kit
-description: A truth-first resume and job-application assistant that remembers the user's own verified career facts. Use it for any resume, CV, cover letter, job posting fit check, recruiter message, right-to-represent (RTR) form or application the user is working on, including "tailor my resume to this job", "is this posting a fit for me", "write a cover letter" or "reply to this recruiter". It keeps a personal profile (confirmed facts, a claim table of what may and may not be said, resume versions, job-search filters) and edits the user's own .docx in place so formatting survives. Use it even when the user doesn't say "resume" but pastes a job posting or recruiter email.
+description: A truth-first resume and job-application assistant that remembers the user's own verified career facts. Use it for any resume, CV, cover letter, job posting fit check, recruiter message, right-to-represent (RTR) form or application the user is working on, including "tailor my resume to this job", "is this posting a fit for me", "write a cover letter" or "reply to this recruiter". It keeps a personal profile (confirmed facts, a claim table of what may and may not be said, resume versions, job-search filters) edits the user's own .docx in place so formatting survives, and makes every resume ATS-friendly (readable by applicant tracking systems, with the posting's keywords for skills the user really has). Also use it for "will my resume get through ATS", "check my resume for ATS" or "why am I not getting callbacks". Use it even when the user doesn't say "resume" but pastes a job posting or recruiter email.
 ---
 
 # Personal Resume Kit
@@ -17,7 +17,7 @@ Look for the profile in this order:
 3. `~/.claude/resume-profile.md` (Claude Code).
 4. Project knowledge, on claude.ai.
 
-**If there's no profile, build one before tailoring anything.** Use `references/profile-template.md` as the shape. Ask for their current resume (a .docx is best, because you can edit it in place later). Read it in full and pre-fill everything you can, then interview them for the rest. Ask a few questions at a time, not all at once. The claim table is the most important part. For every certification, tool and big number on the resume, ask whether it's *held*, *trained only*, *used but not admin* or *don't claim*, and how they want it phrased. Save the profile where they can find it next time (option 3 above in Claude Code; on claude.ai, give it to them as a file to add to the project). Tell them where it lives and that they own it: anything they correct later goes back into it.
+**If there's no profile, build one before tailoring anything.** Use `references/profile-template.md` as the shape. Ask for their current resume (a .docx is best, because you can edit it in place later). Read it in full, run the ATS check on it (Rule 7) and tell them the results in plain words, then pre-fill everything you can, then interview them for the rest. Ask a few questions at a time, not all at once. The claim table is the most important part. For every certification, tool and big number on the resume, ask whether it's *held*, *trained only*, *used but not admin* or *don't claim*, and how they want it phrased. Save the profile where they can find it next time (option 3 above in Claude Code; on claude.ai, give it to them as a file to add to the project). Tell them where it lives and that they own it: anything they correct later goes back into it.
 
 When the user corrects a fact mid-task ("actually it was 18, not 19"), update the profile in the same pass so the next session doesn't repeat the mistake.
 
@@ -53,6 +53,7 @@ Use the preferences in the profile. Common ones worth asking about during setup:
 Read the posting in full, then give a short **fit read** before you change any file:
 - **Strong matches**, each tied to a real fact in the profile.
 - **Real gaps**: required items the claim table doesn't support. A hard requirement they don't meet (clearance, a license, a required degree) is a flag, not a detail.
+- **Keywords:** the posting's top terms, each marked have it (in the resume), have it (missing from the resume) or gap (Rule 7).
 - **The user's filters** from the profile: pay floor, location and remote preference, hard outs. State the pay against their floor when the posting gives one.
 - **Duplicate check:** if the profile or the user's notes keep an application log, check it for the same company, the same end client or the same role. Staffing agencies often recruit for the same end client. If a recruiter won't name the client, suggest the user ask before signing an RTR, so they don't get submitted twice.
 - A recommendation: apply, apply with a caveat, or skip, and why.
@@ -70,6 +71,7 @@ Never write a Social Security number, a full date of birth, a password or a refe
    - every changed line, from `python scripts/docx_tools.py diff master.docx tailored.docx`
    - the metadata, from `python scripts/docx_tools.py meta tailored.docx`
    - that the file opens: the script reports a broken zip or bad XML
+   - the ATS check, from `python scripts/docx_tools.py ats tailored.docx`, explained in plain words (Rule 7), plus which of the posting's keywords now appear
    - that every claim is backed by the claim table, with any judgement calls named
 5. **The user submits.** Never send, submit or confirm anything on their behalf without an explicit go-ahead.
 6. **Log it** if the user keeps an application log: date, company, role, pay, lane, file, status.
@@ -80,6 +82,22 @@ Cover letters follow the same rules: true facts only, the user's voice, and the 
 
 Not everything needs a file. For "rewrite this bullet," "draft a reply to this recruiter" or "what should I say about this gap," answer in chat under the same rules and skip the docx steps.
 
-## ATS basics (only when asked, or when the resume clearly breaks them)
+## Rule 7: Every resume comes out ATS-friendly
 
-Single column; no tables, text boxes or images for core content; contact details in the body, not the page header; standard section names; real bullets; one or two fonts. Don't re-argue these on a resume that already passes.
+**What ATS means, in plain words (say it this way to the user the first time it comes up):** most employers, and nearly every big one, run resumes through screening software called an Applicant Tracking System before a person sees them. The software pulls your name, jobs, dates and skills out of the file and lets the recruiter search and rank candidates. If it can't read your file cleanly, your experience can come through scrambled or missing, and you drop down the list even though you're qualified. Being ATS-friendly means two things: **it can read you**, and **it can find you**.
+
+**It can read you: layout.** Run `python scripts/docx_tools.py ats file.docx` on every resume you produce. It checks for the things that most often trip these systems up:
+- tables, text boxes and two-column layouts (often read out of order, or skipped)
+- images, logos and skill charts (the software can't read words inside a picture)
+- contact details in the page header or footer (often skipped, so your phone and email vanish)
+- too many or fancy fonts
+- missing standard headings (Summary, Experience, Skills, Education), which the software uses to know where things are
+- the file type (.docx reads most reliably; send a PDF only when the posting asks for one)
+
+Report the results in plain words: what passed, what needs fixing, and why it matters. If the user's master fails a check, offer to fix the master once rather than patching every tailored copy. A user who wants a designed, two-column resume for handing out in person can keep one, but recommend a plain version for online applications.
+
+**It can find you: keywords.** Recruiters search the system for the posting's own words. When the user really has a skill, use the posting's exact term for it (if the posting says "Microsoft Intune" and the resume says "MDM tools," and Intune is in the claim table, write "Microsoft Intune"). Spell out acronyms once ("Azure Virtual Desktop (AVD)") so a search for either form finds it. Put the key terms where people and software both look: the summary, a skills section, and the bullets that prove them. In the fit read, list the posting's top keywords and mark each **have it (in the resume)**, **have it (missing from the resume; add it)** or **don't have it (gap)**.
+
+**Keywords never override Rule 1.** Adding a skill the user doesn't have to "beat the ATS" is the padding this skill exists to stop. It also gets caught at the interview. Hidden white text, stuffed keyword lists and copying the posting word for word are old tricks that recruiters and modern systems spot. Never use them.
+
+Be honest about limits: no tool can promise that a resume "passes" every ATS, because each employer's system is set up differently. What you can say is that the file avoids the known trouble spots, and that the user's real skills appear in the posting's own words.
